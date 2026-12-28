@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: "Python : syntaxe et aide"
+        run: |
+          python3 -m py_compile banc.py
+          python3 banc.py --help
+
+      - name: "Python : ruff"
+        run: pipx run ruff check --line-length 130 banc.py
+
+      - name: "Skill : en-tête et liens locaux"
+        run: |
+          head -1 SKILL.md | grep -qx -- '---'
+          grep -q '^name: ' SKILL.md
+          grep -q '^description: ' SKILL.md
+          grep -ohE '\]\([A-Za-z0-9_./-]+\)' ./*.md | tr -d '()]' | sort -u | while read -r f; do
+            test -e "$f" || { echo "lien cassé : $f"; exit 1; }
+          done
